@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Спільний Календар</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: "Inter", sans-serif; background-color: #f8fafc; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+        .day-cell { aspect-ratio: 2 / 3; }
+        .slot { height: 33.33%; transition: all 0.2s ease; position: relative; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .slot:last-child { border-bottom: none; }
+        .slot-label {
+            position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+            font-size: 8px; font-weight: 800; opacity: 0.3; pointer-events: none;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+    <div id="app" class="max-w-6xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-black text-slate-900 mb-2">Спільний Календар</h1>
+            <p class="text-slate-500 font-medium">Синхронізуйте ваші графіки. Один день - три плани.</p>
+        </header>
+
+        <div class="flex flex-col lg:flex-row gap-8">
+            <aside class="w-full lg:w-72 space-y-6">
+                <div class="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 flex items-center justify-between">
+                    <div>
+                        <h2 id="monthLabel" class="text-xl font-black text-slate-800">Березень</h2>
+                        <p id="yearLabel" class="text-sm text-slate-400 font-bold tracking-widest">2026</p>
+                    </div>
+                    <div class="flex gap-1">
+                        <button id="prevMonthBtn" class="p-2 hover:bg-slate-100 rounded-full transition-all" aria-label="Попередній місяць">←</button>
+                        <button id="nextMonthBtn" class="p-2 hover:bg-slate-100 rounded-full transition-all" aria-label="Наступний місяць">→</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-[2rem] shadow-xl shadow-slate-200/50 space-y-6">
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest">Палітра станів</h3>
+                    <div class="space-y-3">
+                        <button id="btn-free" data-status="free" class="status-btn w-full p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 flex items-center gap-4 transition-all ring-offset-2 ring-emerald-500">
+                            <div class="w-6 h-6 rounded-full bg-emerald-500 shadow-lg shadow-emerald-200"></div>
+                            <span class="font-bold text-emerald-800">Вільний</span>
+                        </button>
+                        <button id="btn-maybe" data-status="maybe" class="status-btn w-full p-4 rounded-2xl border-2 border-transparent bg-slate-50 flex items-center gap-4 transition-all hover:bg-amber-50">
+                            <div class="w-6 h-6 rounded-full bg-amber-400 shadow-lg shadow-amber-200"></div>
+                            <span class="font-bold text-slate-600">Можливо</span>
+                        </button>
+                        <button id="btn-busy" data-status="busy" class="status-btn w-full p-4 rounded-2xl border-2 border-transparent bg-slate-50 flex items-center gap-4 transition-all hover:bg-rose-50">
+                            <div class="w-6 h-6 rounded-full bg-rose-500 shadow-lg shadow-rose-200"></div>
+                            <span class="font-bold text-slate-600">Зайнятий</span>
+                        </button>
+                    </div>
+
+                    <button id="btn-clear" class="w-full py-4 text-slate-400 font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 hover:text-slate-600">
+                        <span>✕</span> Очистити інструментом
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="resetMonthBtn" class="py-3 px-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-all">Очистити місяць</button>
+                        <button id="resetAllBtn" class="py-3 px-2 text-xs font-bold rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-all">Очистити все</button>
+                        <button id="shareBtn" class="col-span-2 py-3 px-2 text-xs font-bold rounded-xl bg-slate-900 hover:bg-black text-white transition-all">Поділитися посиланням</button>
+                    </div>
+
+                    <p id="shareMsg" class="text-[11px] font-semibold text-slate-400 min-h-4"></p>
+
+                    <div class="pt-6 border-t border-slate-100 space-y-4">
+                        <h4 class="text-[10px] font-black text-slate-300 uppercase">Структура дня</h4>
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 bg-slate-50 p-2 rounded-lg">
+                                <span class="w-6 text-center text-slate-300 border-r border-slate-200">Л1</span> Верх - Артем (М)
+                            </div>
+                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 bg-slate-50 p-2 rounded-lg">
+                                <span class="w-6 text-center text-slate-300 border-r border-slate-200">Л2</span> Центр - Тіма
+                            </div>
+                            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 bg-slate-50 p-2 rounded-lg">
+                                <span class="w-6 text-center text-slate-300 border-r border-slate-200">Л3</span> Низ - Артем
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="flex-1 bg-white p-4 md:p-8 rounded-[2.5rem] shadow-2xl shadow-slate-200/60 border border-white">
+                <div class="calendar-grid mb-4">
+                    <div class="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest pb-4">Пн</div>
+                    <div class="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest pb-4">Вт</div>
+                    <div class="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest pb-4">Ср</div>
+                    <div class="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest pb-4">Чт</div>
+                    <div class="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest pb-4">Пт</div>
+                    <div class="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest pb-4">Сб</div>
+                    <div class="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest pb-4 text-rose-300">Нд</div>
+                </div>
+                <div id="calendarGrid" class="calendar-grid gap-2"></div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        let currentStatus = "free";
+        let viewDate = new Date();
+
+        const STORAGE_KEY = "sharedCalendarStateV1";
+        let state = {};
+
+        const statusColors = {
+            free: "bg-emerald-400",
+            maybe: "bg-amber-400",
+            busy: "bg-rose-500",
+            clear: "bg-white"
+        };
+
+        const statusList = ["free", "maybe", "busy"];
+
+        function safeParse(json) {
+            try {
+                return JSON.parse(json);
+            } catch {
+                return null;
+            }
+        }
+
+        function loadState() {
+            const fromUrl = new URLSearchParams(window.location.search).get("data");
+            if (fromUrl) {
+                const decoded = safeParse(decodeURIComponent(escape(atob(fromUrl))));
+                if (decoded && typeof decoded === "object") {
+                    state = decoded;
+                    saveState();
+                    return;
+                }
+            }
+
+            const saved = localStorage.getItem(STORAGE_KEY);
+            const parsed = saved ? safeParse(saved) : null;
+            if (parsed && typeof parsed === "object") {
+                state = parsed;
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function selectStatus(status) {
+            currentStatus = status;
+
+            document.querySelectorAll(".status-btn").forEach((btn) => {
+                btn.classList.remove("border-emerald-500", "bg-emerald-50", "border-amber-500", "bg-amber-50", "border-rose-500", "bg-rose-50");
+                btn.classList.add("border-transparent", "bg-slate-50");
+                const text = btn.querySelector("span");
+                text.classList.remove("text-emerald-800", "text-amber-800", "text-rose-800");
+                text.classList.add("text-slate-600");
+            });
+
+            if (status !== "clear") {
+                const btn = document.getElementById(`btn-${status}`);
+                const colorClass = status === "free" ? "emerald" : (status === "maybe" ? "amber" : "rose");
+                btn.classList.remove("border-transparent", "bg-slate-50");
+                btn.classList.add(`border-${colorClass}-500`, `bg-${colorClass}-50`);
+                const text = btn.querySelector("span");
+                text.classList.remove("text-slate-600");
+                text.classList.add(`text-${colorClass}-800`);
+            }
+        }
+
+        function changeMonth(dir) {
+            viewDate.setMonth(viewDate.getMonth() + dir);
+            render();
+        }
+
+        function toggleSlot(dateId, userId) {
+            const key = `${dateId}-${userId}`;
+            if (currentStatus === "clear") {
+                delete state[key];
+            } else {
+                state[key] = currentStatus;
+            }
+            saveState();
+            render();
+        }
+
+        function clearCurrentMonth() {
+            const month = viewDate.getMonth() + 1;
+            const year = viewDate.getFullYear();
+            const prefix = `${year}-${month}-`;
+            Object.keys(state).forEach((key) => {
+                if (key.startsWith(prefix)) {
+                    delete state[key];
+                }
+            });
+            saveState();
+            render();
+        }
+
+        function clearAll() {
+            state = {};
+            saveState();
+            render();
+        }
+
+        function createShareLink() {
+            const payload = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+            const url = `${window.location.origin}${window.location.pathname}?data=${payload}`;
+
+            navigator.clipboard.writeText(url).then(() => {
+                const msg = document.getElementById("shareMsg");
+                msg.textContent = "Посилання скопійовано в буфер обміну.";
+            }).catch(() => {
+                const msg = document.getElementById("shareMsg");
+                msg.innerHTML = `Скопіюйте вручну: <a class="text-slate-700 underline break-all" href="${url}">${url}</a>`;
+            });
+        }
+
+        function attachHandlers() {
+            document.getElementById("prevMonthBtn").addEventListener("click", () => changeMonth(-1));
+            document.getElementById("nextMonthBtn").addEventListener("click", () => changeMonth(1));
+
+            statusList.forEach((status) => {
+                document.getElementById(`btn-${status}`).addEventListener("click", () => selectStatus(status));
+            });
+            document.getElementById("btn-clear").addEventListener("click", () => selectStatus("clear"));
+
+            document.getElementById("resetMonthBtn").addEventListener("click", clearCurrentMonth);
+            document.getElementById("resetAllBtn").addEventListener("click", clearAll);
+            document.getElementById("shareBtn").addEventListener("click", createShareLink);
+        }
+
+        function render() {
+            const grid = document.getElementById("calendarGrid");
+            grid.innerHTML = "";
+
+            const month = viewDate.getMonth();
+            const year = viewDate.getFullYear();
+
+            document.getElementById("monthLabel").innerText = new Intl.DateTimeFormat("uk-UA", { month: "long" }).format(viewDate);
+            document.getElementById("yearLabel").innerText = year;
+
+            const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
+            const daysCount = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) {
+                const filler = document.createElement("div");
+                filler.className = "day-cell bg-slate-50/50 rounded-2xl border border-dashed border-slate-100";
+                grid.appendChild(filler);
+            }
+
+            for (let day = 1; day <= daysCount; day++) {
+                const dateId = `${year}-${month + 1}-${day}`;
+                const today = new Date();
+                const isToday = today.toDateString() === new Date(year, month, day).toDateString();
+
+                const dayCell = document.createElement("div");
+                dayCell.className = "day-cell bg-white border border-slate-100 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative";
+
+                const dayBadgeContainer = document.createElement("div");
+                dayBadgeContainer.className = "absolute top-2 left-2 z-10 pointer-events-none";
+                const dayBadge = document.createElement("span");
+                dayBadge.className = `text-[11px] font-black ${isToday ? "bg-slate-900 text-white w-6 h-6 flex items-center justify-center rounded-full" : "text-slate-300"}`;
+                dayBadge.textContent = day;
+                dayBadgeContainer.appendChild(dayBadge);
+                dayCell.appendChild(dayBadgeContainer);
+
+                for (let u = 1; u <= 3; u++) {
+                    const slot = document.createElement("div");
+                    const status = state[`${dateId}-user${u}`] || "clear";
+                    slot.className = `slot ${statusColors[status]} cursor-pointer group`;
+                    slot.addEventListener("click", () => toggleSlot(dateId, `user${u}`));
+
+                    const label = document.createElement("span");
+                    label.className = "slot-label";
+                    label.textContent = `Л${u}`;
+
+                    const overlay = document.createElement("div");
+                    overlay.className = "absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors";
+
+                    slot.appendChild(label);
+                    slot.appendChild(overlay);
+                    dayCell.appendChild(slot);
+                }
+
+                grid.appendChild(dayCell);
+            }
+        }
+
+        loadState();
+        attachHandlers();
+        selectStatus(currentStatus);
+        render();
+    </script>
+</body>
+</html>
